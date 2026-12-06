@@ -5,7 +5,7 @@ description: Use when managing a YouTube channel or reading YouTube data from th
 
 # YouTube with yutu
 
-Version: v0.11.0
+Version: v0.11.1
 
 If the command is missing, install it:
 
@@ -72,12 +72,13 @@ yutu playlistItem list --playlistId "$UPLOADS" --maxResults 0 --output json \
 
 ## Writing
 
-`video update` keeps every field you don't pass. `--tags` replaces the whole tag list.
+`video insert` without `--tags` tags the video `yutu🐰`: always pass `--tags`. `video update` keeps every field you don't pass. `--tags` replaces the whole tag list.
 
 ```bash
 yutu video insert --file "$(realpath video.mp4 | cut -c2-)" --title 'Draft' \
-  --description 'Brief of what happens in the video' --categoryId 22 --privacy unlisted --output json
+  --description 'Brief of what happens in the video' --categoryId 22 --tags 'a,b,c' --privacy unlisted --output json
 yutu video update --id VIDEO_ID --title 'New title' --tags 'a,b,c' --privacy public
+yutu channel update --id CHANNEL_ID --description 'About the channel' --keywords 'a,b,c'
 yutu thumbnail set --videoId VIDEO_ID --file "$(realpath thumb.jpg | cut -c2-)"
 yutu playlist insert --title 'Series' --privacy public --channelId CHANNEL_ID
 yutu playlistItem insert --kind video --playlistId PLAYLIST_ID --channelId CHANNEL_ID --kVideoId VIDEO_ID
