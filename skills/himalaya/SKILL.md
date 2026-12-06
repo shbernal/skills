@@ -5,7 +5,7 @@ description: Use when reading, searching, sorting or sending email from the term
 
 # Himalaya email CLI
 
-Written for Himalaya 2.2. On another version, check `himalaya <command> --help` first; 2.x dropped `template` and the 1.x config keys.
+Written for Himalaya 3.0. On another version, check `himalaya <command> --help` first; 3.x replaced the 2.x search grammar and JSON shapes.
 
 If the command is missing, install it:
 
@@ -15,7 +15,7 @@ mise use -g github:pimalaya/himalaya
 
 ## Account setup
 
-`himalaya account list` shows the configured accounts. Without one, the user runs the interactive `himalaya configure`, or you write `~/.config/himalaya/config.toml`. For Gmail, with an app password:
+`himalaya account list` shows the configured accounts. Without one, write `~/.config/himalaya/config.toml`; the release archive ships every key in `share/doc/himalaya/config.sample.toml`. For Gmail, with an app password:
 
 ```toml
 [accounts.gmail]
@@ -27,42 +27,44 @@ imap.sasl.plain.passwd.command = ["secret-tool", "lookup", "account", "gmail"]
 smtp.server = "smtps://smtp.gmail.com:465"
 smtp.sasl.plain.authcid = "user@gmail.com"
 smtp.sasl.plain.passwd.command = ["secret-tool", "lookup", "account", "gmail"]
-mailbox.alias.sent = "[Gmail]/Sent Mail"
 ```
 
 The password stays out of the file: the user stores it with `secret-tool store --label=himalaya account gmail`. A keyring lookup needs an unlocked desktop session, so a service started before login can't read it. Finish with `himalaya account check`.
 
+A 2.x config loads unless it holds a key 3.x dropped (`table` and `*-color` keys, `envelope.list.datetime-relative`, an `m2dir` block) or marks several accounts `default`: the load error names the key and line. Every default path (`$XDG_CONFIG_HOME/himalaya/config.toml`, `~/.config/himalaya/config.toml`, `~/.himalayarc`) is merged, `HIMALAYA_CONFIG` is ignored, and `-c` takes one path per flag.
+
 ## Rules
 
 - Confirm with the user before sending, replying, forwarding, moving, deleting or changing flags. Show the recipients, subject, body and attachments first.
-- Never resend after an error that reports the message as sent. Himalaya sends before it saves the copy, so a failed save does not mean a failed send.
+- Never resend after a failed send without reading the receipt. Exit 3 with `"sent":true` means the message went out and only a follow-up (saved copy, `answered` flag) failed.
 
 ## Reading
 
-`--json` is global and goes before the subcommand. Reading leaves the seen flag alone unless you pass `--seen`.
+Reading leaves the seen flag alone unless you pass `--seen`.
 
 ```bash
 himalaya --json mailbox list
-himalaya --json envelope list -m inbox -s 20 | jq -c '.envelopes[] | {id, from, subject, date}'
+himalaya --json envelope list -m inbox -s 20 | jq -c '.envelopes[] | {id, from: .from[0].email, subject, date}'
 himalaya message read 42
 himalaya --json attachment list 42
-himalaya attachment download --dir "$PWD/downloads" 42 2
+himalaya attachment download --dir "$PWD/downloads" 42 4
 ```
 
-`-m` takes an alias, a role (`sent`, `trash`) or the raw name from `mailbox list`. IMAP often reports no roles, so on Gmail use `'[Gmail]/Sent Mail'` unless the config sets an alias.
+`-m` takes an alias, a role (`sent`, `trash`, `junk`) or the raw name from `mailbox list`. Attachment ids are MIME part ids from `attachment list`, not positions. `attachment download --stdout` writes one part to stdout.
 
-IDs belong to a mailbox and change when a message moves. List again before reusing an old ID, and confirm a move by the `message-id` field.
+IDs belong to a mailbox and change when a message moves. List again before reusing an old ID, and confirm a move by the `messageId` field.
+
+JSON keys are camelCase. A command that fails on some items still prints the rest, lists the failures under `errors` with a `code`, and exits 3.
 
 ## Searching
 
-`envelope list` takes no query. Use `envelope search`; its `--help` documents the grammar.
-
-- There is no free-text condition: `search 'acme'` is a parse error. Name the fields: `'subject acme or body acme or from acme'`.
-- There is no `before`. Use `not after 2026-09-01`.
+`envelope list` takes no query. Use `envelope search`; its `--help` documents the grammar: bare words search the whole message, fields are `field:value` (`from:`, `to:`, `with:`, `subject:`, `body:`, `is:unread`, `tag:`, `mid:`), terms are ANDed, with `or`, `not`/`-` and parentheses. Dates take a day, a range `a..b` open on either side, or an amount back from now (`3d`, `2w`).
 
 ```bash
-himalaya --json envelope search 'after 2026-09-01 and (subject "acme corp" or body "acme corp") order by date desc'
+himalaya --json envelope search 'date:2026-09-01.. (subject:"acme corp" or body:"acme corp")' --sort newest-first
 ```
+
+A clause the backend can't answer fails `search-unsupported`. IMAP has no `has:attachment`: run `envelope list --has-attachment` and filter `hasAttachment`. `himalaya account capability` lists what the account supports.
 
 ## Changing the mailbox
 
@@ -76,15 +78,17 @@ himalaya message delete 42
 
 ## Sending
 
-`message compose`, `reply` and `forward` print a draft without sending it. Under `--json` the draft is a decoded `{from, to, cc, bcc, subject, body}` you can show for review. Once approved, rerun the same command with `--send`.
+`message compose`, `reply` and `forward` print a draft without sending it. Under `--json` the draft is `{from, to, cc, bcc, subject, date, messageId, body, attachments}` you can show for review. Once approved, rerun the same command with `--send`.
 
 ```bash
 himalaya --json message compose --to a@example.com --subject 'Follow-up' --body-file body.txt --attach cv.pdf
 himalaya --json message reply 42 --body 'Thanks, Tuesday works.'
-himalaya message reply 42 --body 'Thanks, Tuesday works.' --send
+himalaya --json message reply 42 --body 'Thanks, Tuesday works.' --send
 ```
 
-Gmail and Microsoft Graph file sent mail themselves. Don't pass `--save` there, or the copy is stored twice.
+`reply --all` adds the other recipients to Cc. `forward` carries the source's attachments unless `--no-attachments`.
+
+A send keeps no copy unless `--save <mailbox>` or `message.send.save-copy` asks for one. Gmail and Microsoft Graph file sent mail themselves, so don't save there.
 
 ## Troubleshooting
 
