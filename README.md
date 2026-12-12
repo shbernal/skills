@@ -25,6 +25,7 @@ See [docs/preferences.md](docs/preferences.md).
 | Skill | What it does |
 | --- | --- |
 | [domain-model](skills/domain-model/SKILL.md) | Build a project's glossary of domain terms and its architecture decision records (ADRs) while you design, plus a private plain-language cheatsheet for the terms you struggle with |
+| [codex-image-generation](skills/codex-image-generation/SKILL.md) | Generate or edit images from the terminal with the [Codex CLI](https://github.com/openai/codex) image tool on a ChatGPT subscription, no API key |
 | [freehire-search](skills/freehire-search/SKILL.md) | Search IT jobs on [freehire.me](https://freehire.me) with the `freehire` CLI, no account needed |
 | [gmail-gog](skills/gmail-gog/SKILL.md) | Check your Gmail inbox, send email, reply in threads and leave drafts that open in Gmail like ones written there, with the [gog](https://github.com/openclaw/gogcli) CLI |
 | [grill-me](skills/grill-me/SKILL.md) | Interview you relentlessly about a plan or idea, in rounds of numbered questions with recommended answers |
