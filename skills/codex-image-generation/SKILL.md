@@ -78,7 +78,7 @@ file (not scattered examples) when the names move.
 | Image is in the store but pinned path is empty | Run timed out **after** generating, **before** the copy step | Recover from store (below); give a generous timeout (each image ~1–3 min) |
 | Wrong picture at the destination | Blindly copied "newest store file" — a later/parallel run's image | Copy the specific store file from *this* run's transcript, or the newest **created after this call started**, then verify visually |
 | Object images work, people don't (or vice-versa) | Usually **not** a content policy issue — recheck rules 1–4 first | Reproduce a single foreground `bash -lc` call and read its full transcript before blaming the prompt |
-| `No prompt provided. Either specify one as an argument or pipe the prompt into stdin.` | `-i/--image` is variadic and swallowed the prompt as another filename | Put `--` between the last `-i` file and the prompt |
+| `No prompt provided via stdin.` (after `Reading prompt from stdin...`) | `-i/--image` is variadic and swallowed the prompt as another filename | Put `--` between the last `-i` file and the prompt |
 | A `.gif` arrives, but the transcript shows `GIF output is not enabled for this request` | Server hasn't enabled GIFs for the account yet; Codex stitched one together from a sprite sheet | Treat it as a fallback rather than a native GIF (see Animated GIFs) |
 | Same script, different behaviour on another machine or after a config change | No `-m`, so the run inherited the local `config.toml` default, which drifts | Pin `-m` + `model_reasoning_effort`; check the slug against `references/models.md` |
 
@@ -121,9 +121,9 @@ Feed inputs with `-i/--image` and ask for the edit (try-on, object remove/replac
 transparent cutout, style transfer, multi-image composite, sketch-to-render).
 
 **`-i` is variadic (`--image <FILE>...`), so it will eat the prompt.** Terminate the image
-list with `--` before the prompt, or the run dies with `No prompt provided. Either specify
-one as an argument or pipe the prompt into stdin.` — a fast, loud failure, but a confusing
-one if you assume the image tool is at fault:
+list with `--` before the prompt, or the run reads stdin for a prompt and dies with
+`No prompt provided via stdin.` — a fast, loud failure, but a confusing one if you assume
+the image tool is at fault:
 
 ```bash
 codex exec --skip-git-repo-check --sandbox workspace-write \
