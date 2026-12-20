@@ -25,6 +25,7 @@ See [docs/preferences.md](docs/preferences.md).
 | Skill | What it does |
 | --- | --- |
 | [audd](skills/audd/SKILL.md) | Identify the song in a clip, video, folder or long recording with the [AudD](https://audd.io) music recognition API and its `audd` CLI |
+| [codex-image-generation](skills/codex-image-generation/SKILL.md) | Generate or edit images from the terminal with the [Codex CLI](https://github.com/openai/codex) image tool on a ChatGPT subscription, no API key |
 | [domain-model](skills/domain-model/SKILL.md) | Build a project's glossary of domain terms and its architecture decision records (ADRs) while you design, plus a private plain-language cheatsheet for the terms you struggle with |
 | [ephemeral-plan](skills/ephemeral-plan/SKILL.md) | Run a big task from a disposable, git-excluded plan directory, with side quests parked in a follow-ups directory |
 | [explore-github](skills/explore-github/SKILL.md) | Survey what already exists, open source first, for a project idea, searched live on GitHub and beyond, then judge the idea against it |
